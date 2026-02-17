@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: core
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_4rDsoOzuF
+
+  datasource:
+    url: ${db_url}
+    username: ${db_user}
+    password: ${db_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+
+app:
+  security:
+    issuer: "https://auth.clinical-manager"
+    access-token:
+      ttl-seconds: 3600
+    keys:
+      public-pem: "classpath:keys/rsa-public.pem"
+
+server:
+  port: 9001

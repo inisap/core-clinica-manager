@@ -1,0 +1,144 @@
+CREATE TABLE tenant (
+  id UUID PRIMARY KEY,
+  nome VARCHAR(120) NOT NULL,
+  tipo VARCHAR(50), -- ODONTO, PSICO, NUTRI, MULTI
+  criado_em TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE TABLE usuario (
+  id UUID PRIMARY KEY,
+  username VARCHAR(100) UNIQUE NOT NULL,
+  password VARCHAR(120) NOT NULL,
+  criado_em TIMESTAMP DEFAULT now(),
+  enabled BOOLEAN DEFAULT true
+);
+
+CREATE TABLE usuario_tenant (
+  usuario_id UUID REFERENCES usuario(id),
+  tenant_id UUID REFERENCES tenant(id),
+  role VARCHAR(200), -- ADMIN, PROFISSIONAL, RECEPCAO
+  PRIMARY KEY (usuario_id, tenant_id)
+);
+
+CREATE TABLE profissional (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  usuario_id UUID,
+  nome VARCHAR(120),
+  especialidade VARCHAR(80),
+  registro_profissional VARCHAR(50),
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id)
+);
+
+CREATE TABLE consulta (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  paciente_id UUID NOT NULL,
+  profissional_id UUID NOT NULL,
+  data_hora TIMESTAMP NOT NULL,
+  status VARCHAR(30), -- AGENDADA, REALIZADA, CANCELADA
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id)
+);
+
+CREATE TABLE paciente (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  nome VARCHAR(150) NOT NULL,
+  cpf VARCHAR(14),
+  rg VARCHAR(20),
+  data_nascimento DATE,
+  sexo CHAR(1),
+  telefone VARCHAR(20),
+  email VARCHAR(120),
+  ativo BOOLEAN DEFAULT true,
+  criado_em TIMESTAMP DEFAULT now(),
+  atualizado_em TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id)
+);
+
+CREATE TABLE paciente_endereco (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  paciente_id UUID NOT NULL,
+  logradouro VARCHAR(150),
+  numero VARCHAR(20),
+  complemento VARCHAR(50),
+  bairro VARCHAR(80),
+  cidade VARCHAR(80),
+  estado CHAR(2),
+  cep VARCHAR(10),
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id),
+  FOREIGN KEY (paciente_id) REFERENCES paciente(id)
+);
+
+CREATE TABLE prontuario_evento (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  paciente_id UUID NOT NULL,
+  profissional_id UUID NOT NULL,
+  consulta_id UUID,
+  tipo_evento VARCHAR(50),
+  resumo TEXT,
+  dados_json JSONB,
+  criado_em TIMESTAMP DEFAULT now(),
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id)
+);
+
+CREATE TABLE tenant_addon (
+  tenant_id UUID NOT NULL,
+  addon_code VARCHAR(50) NOT NULL, -- ODONTO, NUTRI, QUIRO
+  ativo BOOLEAN DEFAULT true,
+  PRIMARY KEY (tenant_id, addon_code)
+);
+
+CREATE TABLE sessao_psicologica (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  prontuario_evento_id UUID NOT NULL,
+  abordagem VARCHAR(50), -- TCC, Psicanálise etc
+  queixa_principal TEXT,
+  evolucao TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id),
+  FOREIGN KEY (prontuario_evento_id) REFERENCES prontuario_evento(id)
+);
+
+CREATE TABLE mapa_corporal_item (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  prontuario_evento_id UUID NOT NULL,
+  regiao VARCHAR(50),  -- cervical, lombar
+  ponto VARCHAR(50),   -- L4-L5, C3
+  intensidade VARCHAR(30),
+  observacao TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id),
+  FOREIGN KEY (prontuario_evento_id) REFERENCES prontuario_evento(id)
+);
+
+CREATE TABLE odontograma_item (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  prontuario_evento_id UUID NOT NULL,
+  dente VARCHAR(5),
+  face VARCHAR(10),
+  procedimento VARCHAR(80),
+  status VARCHAR(30),
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id),
+  FOREIGN KEY (prontuario_evento_id) REFERENCES prontuario_evento(id)
+);
+
+CREATE TABLE avaliacao_nutricional (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  prontuario_evento_id UUID NOT NULL,
+  peso NUMERIC(5,2),
+  altura NUMERIC(4,2),
+  imc NUMERIC(4,2),
+  circ_abdominal NUMERIC(5,2),
+  observacoes TEXT,
+  FOREIGN KEY (tenant_id) REFERENCES tenant(id),
+  FOREIGN KEY (prontuario_evento_id) REFERENCES prontuario_evento(id)
+);
+
+CREATE INDEX idx_paciente_tenant ON paciente(tenant_id);
+CREATE INDEX idx_consulta_tenant ON consulta(tenant_id);
+CREATE INDEX idx_prontuario_tenant ON prontuario_evento(tenant_id);
